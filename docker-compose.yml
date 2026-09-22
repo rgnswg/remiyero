@@ -1,0 +1,18 @@
+services:
+  remibot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: remibot
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      # Puerto 8000 mapeado al host (recibe callbacks de RemiliaNET)
+      - "8000:8000"
+    volumes:
+      # Persistencia de la base de datos SQLite en el host
+      - ./data:/app/data
+    environment:
+      # Redefinimos la ruta de la base de datos para apuntar al volumen montado
+      - DATABASE_URL=sqlite+aiosqlite:////app/data/remibot.db
