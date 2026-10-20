@@ -33,14 +33,18 @@ This repository contains **Remibot**, a Telegram bot integrated with the **Remil
 remibot/
 ├── app/
 │   ├── __init__.py
+│   ├── anti_spam.py    # Command throttling, rate-limiting, and poke cooldown tracker
 │   ├── config.py       # Configuration loading and validation from .env (Pydantic Settings)
 │   ├── database.py     # Asynchronous SQLite engine and SQLAlchemy session manager
 │   ├── models.py       # UserCorrelation, OAuthSession, and PokeRecord models
 │   ├── oauth.py        # PKCE S256, token exchange, refresh_token rotation, and Remilia API
-│   ├── helpers.py      # Handle resolution, Telegram user sync, and display helpers
+│   ├── i18n/           # Internationalization manager, middleware, and catalogs
+│   │   ├── __init__.py # get_chat_language, set_chat_language, t(), and I18nMiddleware
+│   │   └── locales/    # Modular translation dictionaries (es.py, en.py, etc.)
 │   ├── handlers/       # Modular Aiogram routers
 │   │   ├── __init__.py # Central router registry (setup_routers)
 │   │   ├── auth.py     # /start, /login, /status, /logout, /help
+│   │   ├── lang.py     # /lang, /language, /idioma
 │   │   ├── pokes.py    # /poke, /pokestats, /pokeranking
 │   │   ├── beetle.py   # /beetle, /beetleranking, parse_beetle_metrics
 │   │   └── echo.py     # Silent echo listener forwarding to Remilia Global Chat
@@ -79,6 +83,11 @@ remibot/
 
 * `/login`: Initiates authentication with RemiliaNET.
 * `/status`: Displays linked account status, Remilia handle, and session health.
+* `/lang [es|en]` (or `/language`, `/idioma`): Changes group or DM language (restricted to admins in groups).
+* `/echo ["phrase"]` (or replying `/echo` to a message): Adds a silent echo trigger phrase contextual to the chat (restricted to admins in groups).
+* `/echolist` (or `/echos`): Lists all active silent echo phrases configured in the chat.
+* `/echoremove ["phrase"]` (or `/echorm`, `/echodel`, or replying `/echoremove` to a message): Removes an echo phrase from the chat's list (restricted to admins in groups).
+* `/echoclear`: Clears all echo phrases configured in the chat (restricted to admins in groups).
 * `/poke <handle>`: Pokes a user on RemiliaNET and logs the event in DB.
   * *Smart resolution:* Accepts Telegram usernames (`@user`), native RemiliaNET handles (`~handle`), or direct replies to messages in groups.
 * `/pokestats [handle]`: Detailed poke stats for a group member (sent, received, favorites, nemesis). Accepts `@user`, `~handle`, or reply. Restricted to group interactions.
@@ -97,10 +106,70 @@ remibot/
    * Maintain `packages = ["app"]` under `[tool.hatch.build.targets.wheel]` in `pyproject.toml`.
 2. **Database Extensibility:**
    * For new metrics, inventories (such as Beetlegame), or extra Remilia data, use the `extra_data` (JSON) column in `UserCorrelation` before introducing database migrations.
+   * Chat settings (e.g. language preferences) are persisted in the `ChatSettings` table.
+   * Chat-specific echo phrases are persisted in the `EchoPhrase` table.
 3. **Credentials Handling:**
    * Never hardcode tokens or client IDs. Always retrieve configuration via `settings` in `app/config.py`.
 4. **Concurrent Processes:**
    * The Telegram bot and web server run in the same asyncio event loop inside `app/main.py`. Keep all I/O strictly asynchronous (`httpx.AsyncClient`, SQLAlchemy async sessions).
-5. **Language & Localization Policy:**
+5. **Language & Localization Policy (i18n):**
    * **All code, variable names, function/method names, class names, comments (`#`), docstrings, log messages, documentation, and agent context files must strictly be in English.**
-   * **User-facing Telegram bot messages, replies, formatted outputs, HTML response templates, and prompts sent to end users must remain in Spanish**, as the bot is currently intended for Spanish-speaking communities.
+   * **User-facing bot messages are managed via `app/i18n/`**.
+   * Handlers receive `lang: str` automatically injected by `I18nMiddleware` and look up strings with `t("key.path", lang, **kwargs)`.
+   * Default fallback language is Spanish (`es`), with full support for English (`en`). If a translation key is missing in the target language, `t()` transparently falls back to Spanish (`es`).
+6. **Anti-Spam & Rate Limiting:**
+   * Handled by `AntiSpamMiddleware` in `app/anti_spam.py` running before handler dispatch.
+   * Duplicate command spam (e.g. repeated `/poke` without arguments) is suppressed for 5 seconds.
+   * Minimum 1.5s interval enforced between distinct commands per user in a chat; bursts (>4 commands in 3s) trigger a 10s lockout.
+   * `anti_spam_manager.is_poke_in_cooldown()` suppresses repeated poke attempts to targets currently in cooldown without hitting RemiliaNET API or generating chat error noise.
+
+---
+
+## 🌐 Step-by-Step Guide: How to Add a New Language
+
+Adding a new language (e.g. Portuguese `pt`) takes only 2 steps and zero handler modifications:
+
+### Step 1: Create the translation catalog file
+Create `app/i18n/locales/<lang_code>.py` (e.g. `app/i18n/locales/pt.py`) containing the `MESSAGES` dictionary. Use `app/i18n/locales/en.py` or `es.py` as a template for all required keys:
+
+```python
+# app/i18n/locales/pt.py
+
+MESSAGES: dict[str, str] = {
+    # Auth & Session
+    "auth.help": "<code>remibot - remilianet telegram bot\n\n...</code>",
+    "auth.login_dm_prompt": "<code>vincular conta remilianet (expira em 15m):</code>",
+    "auth.login_button_dm": "Entrar no RemiliaNET",
+    # ... all keys mapped to the new language
+}
+```
+
+### Step 2: Register the locale in `app/i18n/locales/__init__.py`
+Import the new catalog and register it in `SUPPORTED_LOCALES` and `LOCALES`:
+
+```python
+# app/i18n/locales/__init__.py
+
+from app.i18n.locales.en import MESSAGES as EN_MESSAGES
+from app.i18n.locales.es import MESSAGES as ES_MESSAGES
+from app.i18n.locales.pt import MESSAGES as PT_MESSAGES  # 1. Import catalog
+
+DEFAULT_LOCALE = "es"
+
+SUPPORTED_LOCALES: dict[str, str] = {
+    "es": "Español",
+    "en": "English",
+    "pt": "Português",  # 2. Add code and display name
+}
+
+LOCALES: dict[str, dict[str, Any]] = {
+    "es": ES_MESSAGES,
+    "en": EN_MESSAGES,
+    "pt": PT_MESSAGES,  # 3. Register dictionary
+}
+```
+
+### What happens automatically:
+* `/lang` will immediately accept the new language (`/lang pt`), validate it, and include it in usage messages (`usage: /lang <es | en | pt>`).
+* In groups, admins can select it; in private DMs, any user can set it or the bot will auto-detect it from the user's Telegram client language code.
+* If any translation key is temporarily omitted in the new language catalog, `t()` automatically falls back to Spanish (`es`) so the bot never crashes or outputs blank messages.

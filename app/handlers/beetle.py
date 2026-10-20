@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 
 from app.database import get_db_session
 from app.helpers import get_group_linked_users, resolve_target_handle, sync_telegram_user
+from app.i18n import t
 from app.models import UserCorrelation
 from app.oauth import (
     fetch_beetle_cards,
@@ -155,23 +156,16 @@ def parse_beetle_metrics(beetle_state: dict | None, beetle_cards: dict | None) -
 
 
 @router.message(Command("beetleranking", "beetleboard", "beetles", "escarabajos"))
-async def handle_beetleranking(message: types.Message, bot: Bot) -> None:
+async def handle_beetleranking(message: types.Message, bot: Bot, lang: str) -> None:
     if message.chat.type not in ("group", "supergroup"):
-        await message.reply(
-            "ℹ️ el ranking de escarabajos solo está disponible dentro de un grupo ( ˙꒳​˙ )",
-            parse_mode="HTML"
-        )
+        await message.reply(t("beetleranking.error_groups_only", lang), parse_mode="HTML")
         return
 
     async with get_db_session() as session:
         users = await get_group_linked_users(bot, message.chat.id, session)
 
         if not users:
-            await message.reply(
-                "🪲 ningún miembro de este grupo ha vinculado su cuenta de RemiliaNET todavía ( ˙꒳​˙ )\n"
-                "usá <code>/login</code> para conectar tu cuenta.",
-                parse_mode="HTML"
-            )
+            await message.reply(t("beetleranking.no_linked_users", lang), parse_mode="HTML")
             return
 
         user_tokens = []
@@ -256,20 +250,15 @@ async def handle_beetleranking(message: types.Message, bot: Bot) -> None:
         )
 
         if not ranking_items:
-            msg = (
-                "🪲 <b>beetleboard</b> ⸝⸝ ranking ( ˙꒳​˙ )\n\n"
-                "<i>No hay datos de escarabajos disponibles todavía.</i>\n\n"
-            )
+            msg = t("beetleranking.empty", lang)
             if scope_needed_users:
-                msg += (
-                    "Para aparecer en la tabla, autorizá permisos con <code>/login</code>:\n"
-                    + " ".join([f"<code>~{html.escape(h)}</code>" for h in scope_needed_users])
-                )
+                accounts = " ".join([f"<code>~{html.escape(h)}</code>" for h in scope_needed_users])
+                msg += t("beetleranking.pending_permissions", lang, accounts=accounts)
             await message.reply(msg, parse_mode="HTML")
             return
 
         lines = [
-            "🪲 <b>beetleboard</b> ⸝⸝ ranking de coleccionistas (˶ᵔ ᵕ ᵔ˶)",
+            t("beetleranking.title", lang),
             "──────────────────────────",
             ""
         ]
@@ -287,23 +276,33 @@ async def handle_beetleranking(message: types.Message, bot: Bot) -> None:
             raw_disp = f"@{u.telegram_username}" if u.telegram_username else f"~{u.remilia_handle}"
             user_disp = html.escape(raw_disp)
 
-            lines.append(f"<b>{rank_num} {user_disp}</b>{name_display} — <b>{total_b}</b> bichos")
-            lines.append(f"   ↳ lvl {lvl} ({xp:,} xp) · {unique_b} especies · {unique_f} flores")
+            lines.append(t(
+                "beetleranking.item_summary",
+                lang,
+                rank=rank_num,
+                user=user_disp,
+                name=name_display,
+                total=total_b,
+                lvl=lvl,
+                xp=xp,
+                unique_b=unique_b,
+                unique_f=unique_f
+            ))
             lines.append("")
 
         lines.append("──────────────────────────")
-        lines.append(f"total del grupo: <b>{total_beetles_all}</b> bichos ( ˘͈ ᵕ ˘͈ )")
+        lines.append(t("beetleranking.group_total", lang, total=total_beetles_all))
 
         if scope_needed_users:
             lines.append("")
-            lines.append("⚠️ <i>precisan actualizar permisos con /login:</i>")
+            lines.append(t("beetleranking.update_notice", lang))
             lines.append(" ".join([f"<code>~{html.escape(h)}</code>" for h in scope_needed_users]))
 
         await message.reply("\n".join(lines), parse_mode="HTML")
 
 
 @router.message(Command("beetle", "beetlestats", "escarabajo"))
-async def handle_beetle(message: types.Message, command: CommandObject) -> None:
+async def handle_beetle(message: types.Message, command: CommandObject, lang: str) -> None:
     caller = message.from_user
     if not caller:
         return
@@ -317,11 +316,11 @@ async def handle_beetle(message: types.Message, command: CommandObject) -> None:
         # Case 1: Argument provided (/beetle handle, /beetle @handle, or /beetle ~handle)
         if command.args and command.args.strip():
             raw_arg = command.args.strip()
-            subject_handle, err = await resolve_target_handle(raw_arg, session)
+            subject_handle, err = await resolve_target_handle(raw_arg, session, lang=lang)
             if err:
                 await message.reply(
-                    f"☝️ {html.escape(err)}\n"
-                    "si querés ver el perfil por su handle de RemiliaNET, usá <code>/beetle ~&lt;remilia_handle&gt;</code> ( ˙꒳​˙ )",
+                    f"{html.escape(err)}\n"
+                    f"{t('beetle.usage_handle', lang)}",
                     parse_mode="HTML"
                 )
                 return
@@ -334,8 +333,7 @@ async def handle_beetle(message: types.Message, command: CommandObject) -> None:
                 subject_handle = replied_corr.remilia_handle
             else:
                 await message.reply(
-                    f"☝️ el usuario {html.escape(replied_user.first_name)} no tiene su cuenta vinculada aún ( ˙꒳​˙ )\n"
-                    "podés consultar con: <code>/beetle ~&lt;handle&gt;</code>",
+                    t("beetle.replied_unlinked", lang, name=html.escape(replied_user.first_name)),
                     parse_mode="HTML"
                 )
                 return
@@ -348,11 +346,7 @@ async def handle_beetle(message: types.Message, command: CommandObject) -> None:
             if corr and corr.remilia_handle:
                 subject_handle = corr.remilia_handle
             else:
-                await message.reply(
-                    "☝️ para ver tu perfil de escarabajos primero tenés que vincular tu cuenta con <code>/login</code> ( ˙꒳​˙ )\n"
-                    "o podés consultar a otro usuario con <code>/beetle ~&lt;handle&gt;</code>.",
-                    parse_mode="HTML"
-                )
+                await message.reply(t("beetle.caller_unlinked", lang), parse_mode="HTML")
                 return
 
         clean_subject = subject_handle.strip().lstrip("@").lstrip("~")
@@ -365,7 +359,7 @@ async def handle_beetle(message: types.Message, command: CommandObject) -> None:
 
         if not target_corr:
             await message.reply(
-                f"ℹ️ el usuario <b>~{clean_subject_esc}</b> no está registrado en este bot o no vinculó su cuenta aún ( ˙꒳​˙ )",
+                t("beetle.target_not_registered", lang, handle=clean_subject_esc),
                 parse_mode="HTML"
             )
             return
@@ -405,15 +399,14 @@ async def handle_beetle(message: types.Message, command: CommandObject) -> None:
 
         if scope_error and not metrics:
             await message.reply(
-                f"⚠️ La cuenta <b>~{clean_subject_esc}</b> necesita actualizar permisos en RemiliaNET.\n"
-                "Por favor enviá <code>/login</code> para autorizar el scope <code>remilia:beetle.read</code> 🪲.",
+                t("beetle.scope_error", lang, handle=clean_subject_esc),
                 parse_mode="HTML"
             )
             return
 
         if not metrics:
             await message.reply(
-                f"🌱 <b>~{clean_subject_esc}</b> no tiene datos registrados en Beetlegame aún ( ˘͈ ᵕ ˘͈ )",
+                t("beetle.no_data", lang, handle=clean_subject_esc),
                 parse_mode="HTML"
             )
             return
@@ -433,42 +426,42 @@ async def handle_beetle(message: types.Message, command: CommandObject) -> None:
         remilia_handle_esc = html.escape(target_corr.remilia_handle)
 
         lines = [
-            f"🪲 <b>beetlegame</b> ⸝⸝ {target_title} (˶ᵔ ᵕ ᵔ˶)",
+            t("beetle.profile_title", lang, target=target_title),
             "──────────────────────────",
-            f"• <b>nombre:</b> {display_name}",
-            f"• <b>cuenta:</b> <code>~{remilia_handle_esc}</code>",
-            f"• <b>progreso:</b> lvl {lvl} · {xp:,} xp",
-            f"• <b>colección:</b> {total_b} bichos ({unique_b} especies) · {unique_f} flores",
+            t("beetle.name", lang, name=display_name),
+            t("beetle.account", lang, handle=remilia_handle_esc),
+            t("beetle.progress", lang, lvl=lvl, xp=xp),
+            t("beetle.collection", lang, total=total_b, unique_b=unique_b, unique_f=unique_f),
         ]
 
         # Equipped hammers
         if hammers:
-            lines.append("\n🔨 <b>martillos equipados</b>")
+            lines.append(t("beetle.equipped_hammers", lang))
             for h in hammers:
                 craft_str = f" · {h['craft_count']} crafts" if h.get("craft_count") else ""
                 lines.append(f"• {html.escape(h['name'])}{craft_str}")
 
         # Collected beetles
         if beetles_list:
-            lines.append("\n🪲 <b>bichos en vitrina</b>")
+            lines.append(t("beetle.vitrine", lang))
             with_inv = [b for b in beetles_list if b["count"] > 0]
             discovered = [b for b in beetles_list if b["count"] == 0]
 
             for b_item in with_inv[:8]:
                 lines.append(f"• {html.escape(b_item['name'])} ×{b_item['count']} · <i>{html.escape(b_item['rarity'])}</i>")
             if len(with_inv) > 8:
-                lines.append(f"  <i>(+{len(with_inv) - 8} especies más en inventario)</i>")
+                lines.append(t("beetle.more_in_inv", lang, count=len(with_inv) - 8))
 
             if discovered:
                 disc_names = ", ".join([html.escape(d["name"]) for d in discovered[:4]])
-                lines.append(f"  <i>descubiertos:</i> {disc_names}")
+                lines.append(t("beetle.discovered", lang, names=disc_names))
 
         # Collected flowers
         if flowers_list:
             real_flowers = [f for f in flowers_list if not f.get("is_pollen")]
             flowers_with_inv = [f for f in real_flowers if f["count"] > 0]
             if flowers_with_inv:
-                lines.append("\n🌸 <b>jardín botánico</b>")
+                lines.append(t("beetle.garden", lang))
                 for f_item in flowers_with_inv[:5]:
                     lines.append(f"• {html.escape(f_item['name'])} ×{f_item['count']} · <i>{html.escape(f_item['rarity'])}</i>")
 
@@ -478,11 +471,11 @@ async def handle_beetle(message: types.Message, command: CommandObject) -> None:
             if mins > 60:
                 hours = mins // 60
                 rem_mins = mins % 60
-                cd_str = f"⏳ <b>caza:</b> disponible en {hours}h {rem_mins}m (｡•́︿•̀｡)"
+                time_str = f"{hours}h {rem_mins}m"
             else:
-                cd_str = f"⏳ <b>caza:</b> disponible en {mins}m (｡•́︿•̀｡)"
-            lines.append(f"\n{cd_str}")
+                time_str = f"{mins}m"
+            lines.append(f"\n{t('beetle.hunt_cooldown', lang, time=time_str)}")
         else:
-            lines.append("\n✨ <b>caza:</b> lista para buscar bichos (๑•̀ㅂ•́)و")
+            lines.append(f"\n{t('beetle.hunt_ready', lang)}")
 
         await message.reply("\n".join(lines), parse_mode="HTML")

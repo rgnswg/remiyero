@@ -7,6 +7,7 @@ from sqlalchemy import select
 
 from app.bot import bot
 from app.database import get_db_session
+from app.i18n import get_chat_language, t
 from app.models import OAuthSession, UserCorrelation
 from app.oauth import exchange_code_for_tokens, fetch_user_profile
 
@@ -241,16 +242,12 @@ async def oauth_callback(
 
     # 6. Notify user via private message on Telegram
     try:
+        user_lang = await get_chat_language(telegram_id)
         r_handle_esc = html.escape(remilia_handle)
         r_name_esc = html.escape(remilia_display_name or "N/A")
         await bot.send_message(
             chat_id=telegram_id,
-            text=(
-                "🎉 <b>cuenta vinculada con éxito</b> (˶ᵔ ᵕ ᵔ˶)\n"
-                "──────────────────────────\n"
-                f"• <b>remilia:</b> <code>~{r_handle_esc}</code> ({r_name_esc})\n\n"
-                "tu sesión quedó guardada de forma permanente para usar <code>/poke</code> y <code>/beetle</code> en el grupo (•̀ᴗ•́)و"
-            ),
+            text=t("auth.login_success_dm", user_lang, handle=r_handle_esc, name=r_name_esc),
             parse_mode="HTML"
         )
     except Exception as e:

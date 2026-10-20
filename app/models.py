@@ -91,3 +91,35 @@ class PokeRecord(Base):
 
     def __repr__(self) -> str:
         return f"<PokeRecord from=@{self.from_handle} to=@{self.target_handle}>"
+
+
+class ChatSettings(Base):
+    """
+    Stores configuration for Telegram chats and groups, such as the selected language.
+    """
+    __tablename__ = "chat_settings"
+
+    chat_id = Column(BigInteger, primary_key=True)
+    language = Column(String(10), default="es", nullable=False)
+    created_at = Column(UTCDateTime, default=utc_now, nullable=False)
+    updated_at = Column(UTCDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+    def __repr__(self) -> str:
+        return f"<ChatSettings chat_id={self.chat_id} lang={self.language}>"
+
+
+class EchoPhrase(Base):
+    """
+    Stores custom silent echo phrases configured per Telegram chat.
+    """
+    __tablename__ = "echo_phrases"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    chat_id = Column(BigInteger, index=True, nullable=False)
+    phrase = Column(String, nullable=False)
+    created_at = Column(UTCDateTime, default=utc_now, nullable=False)
+
+    def __repr__(self) -> str:
+        return f"<EchoPhrase chat_id={self.chat_id} phrase='{self.phrase}'>"
+
+

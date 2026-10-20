@@ -1,9 +1,11 @@
 import html
 import logging
+import time
 from aiogram import Bot, Router, types
 from aiogram.filters import Command, CommandObject
 from sqlalchemy import desc, func, select
 
+from app.anti_spam import anti_spam_manager, POKE_COOLDOWN_SPAM_WINDOW
 from app.database import get_db_session
 from app.helpers import (
     get_group_linked_users,
@@ -11,6 +13,7 @@ from app.helpers import (
     resolve_target_handle,
     sync_telegram_user,
 )
+from app.i18n import t
 from app.models import PokeRecord, UserCorrelation
 from app.oauth import (
     get_valid_access_token,
@@ -27,7 +30,7 @@ router = Router(name="pokes")
 
 
 @router.message(Command("poke"))
-async def handle_poke(message: types.Message, command: CommandObject) -> None:
+async def handle_poke(message: types.Message, command: CommandObject, lang: str) -> None:
     caller = message.from_user
     if not caller:
         return
@@ -43,11 +46,11 @@ async def handle_poke(message: types.Message, command: CommandObject) -> None:
         # Option A: Explicit argument (/poke handle, /poke @handle, or /poke ~handle)
         if command.args and command.args.strip():
             raw_arg = command.args.strip()
-            target_handle, err = await resolve_target_handle(raw_arg, session)
+            target_handle, err = await resolve_target_handle(raw_arg, session, lang=lang)
             if err:
                 await message.reply(
-                    f"☝️ {html.escape(err)}\n"
-                    "si querés pokearlo usando directamente su handle de RemiliaNET, escribí <code>/poke ~&lt;remilia_handle&gt;</code> ( ˙꒳​˙ )",
+                    f"{html.escape(err)}\n"
+                    f"{t('poke.usage', lang)}",
                     parse_mode="HTML"
                 )
                 return
@@ -57,7 +60,7 @@ async def handle_poke(message: types.Message, command: CommandObject) -> None:
         elif message.reply_to_message and message.reply_to_message.from_user:
             replied_user = message.reply_to_message.from_user
             if replied_user.is_bot:
-                await message.reply("☝️ no podés pokear a un bot ( ˙꒳​˙ )")
+                await message.reply(t("poke.error_bot", lang), parse_mode="HTML")
                 return
 
             replied_corr = await sync_telegram_user(replied_user, session)
@@ -66,48 +69,38 @@ async def handle_poke(message: types.Message, command: CommandObject) -> None:
                 target_display = f"@{replied_user.username}" if replied_user.username else replied_user.first_name
             else:
                 await message.reply(
-                    f"☝️ el usuario {html.escape(replied_user.first_name)} no tiene su cuenta vinculada todavía ( ˙꒳​˙ )\n"
-                    "podés pokearlo con: <code>/poke ~&lt;handle&gt;</code>",
+                    t("poke.replied_unlinked", lang, name=html.escape(replied_user.first_name)),
                     parse_mode="HTML"
                 )
                 return
         else:
-            await message.reply(
-                "👉 <b>cómo pokear</b> ( ˙꒳​˙ )\n"
-                "──────────────────────────\n"
-                "• <code>/poke &lt;handle&gt;</code> (usá <code>@usuario</code> de Telegram o <code>~handle</code> de RemiliaNET)\n"
-                "• o respondé con <code>/poke</code> al mensaje de un participante del grupo.",
-                parse_mode="HTML"
-            )
+            await message.reply(t("poke.usage", lang), parse_mode="HTML")
             return
 
         # 3. Verify command caller has an active session
         if not caller_corr or not caller_corr.remilia_handle:
-            await message.reply(
-                "☝️ para pokear a otros usuarios tenés que vincular tu cuenta primero ( ˙꒳​˙ )\n"
-                "escribí <code>/login</code> para conectar tu cuenta de RemiliaNET.",
-                parse_mode="HTML"
-            )
+            await message.reply(t("poke.caller_unlinked", lang), parse_mode="HTML")
             return
 
         # 4. Get valid access token (auto-refreshes if expired)
         try:
             access_token = await get_valid_access_token(caller_corr, session)
         except TokenRevokedError:
-            await message.reply(
-                "⚠️ Tu sesión con RemiliaNET expiró o fue revocada. Por favor volvé a iniciar sesión con <code>/login</code>.",
-                parse_mode="HTML"
-            )
+            await message.reply(t("poke.session_expired", lang), parse_mode="HTML")
             return
         except Exception as e:
             logger.error(f"Error renovando token: {e}", exc_info=True)
-            await message.reply("❌ Ocurrió un error al verificar tu sesión con RemiliaNET.")
+            await message.reply(t("poke.error_verify_session", lang), parse_mode="HTML")
             return
 
         # 5. Send poke
         clean_from = caller_corr.remilia_handle.strip().lstrip("@").lstrip("~")
         clean_target = target_handle.strip().lstrip("@").lstrip("~")
         caller_display = f"@{caller.username}" if caller.username else caller.first_name
+
+        # Silently ignore rapid repeat poke attempts if user was just notified of cooldown (<10s ago)
+        if anti_spam_manager.is_poke_in_cooldown(caller.id, clean_target):
+            return
 
         try:
             await poke_user(access_token, clean_target)
@@ -132,45 +125,52 @@ async def handle_poke(message: types.Message, command: CommandObject) -> None:
             target_disp_esc = html.escape(target_display)
 
             if pair_count == 1:
-                poke_count_str = "<i>primer poke entre ambos (˶ᵔ ᵕ ᵔ˶)</i>"
+                poke_count_str = t("poke.first_poke", lang)
             else:
-                poke_count_str = f"<i>poke #{pair_count} entre ambos (๑•̀ㅂ•́)و</i>"
+                poke_count_str = t("poke.nth_poke", lang, count=pair_count)
 
             await message.reply(
-                f"👉 <b>{caller_disp_esc}</b> pokeó a <b>{target_disp_esc}</b>\n{poke_count_str}",
-                parse_mode="HTML"
+                t(
+                    "poke.poked",
+                    lang,
+                    caller=caller_disp_esc,
+                    target=target_disp_esc,
+                    count_str=poke_count_str,
+                ),
+                parse_mode="HTML",
             )
             print(f"[POKE] {caller_display} pokeó a {target_display} (Total par: {pair_count})")
         except PokeCooldownError as e:
+            # Suppress repeated spam to the same target for a short window (10s) after notifying once
+            anti_spam_manager.record_poke_cooldown(caller.id, clean_target, POKE_COOLDOWN_SPAM_WINDOW)
+
             target_disp_esc = html.escape(target_display)
             await message.reply(
-                f"⏳ <b>cooldown:</b> ya pokeaste a <b>{target_disp_esc}</b> hace poco ( ｡ •̀ ᴖ •́ ｡)\n"
-                f"<i>{html.escape(str(e))}</i>",
+                t("poke.cooldown", lang, target=target_disp_esc, reason=html.escape(str(e))),
                 parse_mode="HTML"
             )
         except UserNotFoundError:
             await message.reply(
-                f"❌ el usuario <b>~{html.escape(clean_target)}</b> no existe en RemiliaNET (｡•́︿•̀｡)",
+                t("poke.not_found", lang, target=html.escape(clean_target)),
                 parse_mode="HTML"
             )
         except InsufficientScopeError:
             await message.reply(
-                "⚠️ tu app no tiene permisos para pokear ( ˙꒳​˙ )\n"
-                "activá el scope <code>remilia:pokes.write</code> en el Developer Portal de Remilia.",
+                t("poke.insufficient_scope", lang),
                 parse_mode="HTML"
             )
         except Exception as e:
             logger.error(f"Error enviando poke: {e}", exc_info=True)
-            await message.reply(f"❌ error al enviar el poke a {html.escape(target_display)}.")
+            await message.reply(
+                t("poke.error_generic", lang, target=html.escape(target_display)),
+                parse_mode="HTML"
+            )
 
 
 @router.message(Command("pokestats"))
-async def handle_pokestats(message: types.Message, command: CommandObject, bot: Bot) -> None:
+async def handle_pokestats(message: types.Message, command: CommandObject, bot: Bot, lang: str) -> None:
     if message.chat.type not in ("group", "supergroup"):
-        await message.reply(
-            "ℹ️ las estadísticas de pokes solo están disponibles dentro de un grupo ( ˙꒳​˙ )",
-            parse_mode="HTML"
-        )
+        await message.reply(t("pokestats.error_groups_only", lang), parse_mode="HTML")
         return
 
     caller = message.from_user
@@ -186,10 +186,7 @@ async def handle_pokestats(message: types.Message, command: CommandObject, bot: 
         # Retrieve linked users who are active group members
         group_users = await get_group_linked_users(bot, message.chat.id, session)
         if not group_users:
-            await message.reply(
-                "ℹ️ ningún miembro de este grupo ha vinculado su cuenta de RemiliaNET todavía ( ˙꒳​˙ )",
-                parse_mode="HTML"
-            )
+            await message.reply(t("pokestats.no_linked_users", lang), parse_mode="HTML")
             return
 
         group_handles = [u.remilia_handle.lower() for u in group_users if u.remilia_handle]
@@ -197,11 +194,11 @@ async def handle_pokestats(message: types.Message, command: CommandObject, bot: 
         # Option A: Explicit argument (/pokestats <handle>)
         if command.args and command.args.strip():
             raw_arg = command.args.strip()
-            subject_handle, err = await resolve_target_handle(raw_arg, session)
+            subject_handle, err = await resolve_target_handle(raw_arg, session, lang=lang)
             if err:
                 await message.reply(
-                    f"☝️ {html.escape(err)}\n"
-                    "si querés consultar estadísticas por su handle de RemiliaNET, usá <code>/pokestats ~&lt;remilia_handle&gt;</code> ( ˙꒳​˙ )",
+                    f"{html.escape(err)}\n"
+                    f"{t('pokestats.usage_handle', lang)}",
                     parse_mode="HTML"
                 )
                 return
@@ -213,8 +210,7 @@ async def handle_pokestats(message: types.Message, command: CommandObject, bot: 
                 subject_handle = replied_corr.remilia_handle
             else:
                 await message.reply(
-                    f"☝️ el usuario {html.escape(replied_user.first_name)} no tiene su cuenta vinculada aún ( ˙꒳​˙ )\n"
-                    "podés consultar estadísticas de un handle con: <code>/pokestats &lt;handle&gt;</code>",
+                    t("pokestats.replied_unlinked", lang, name=html.escape(replied_user.first_name)),
                     parse_mode="HTML"
                 )
                 return
@@ -226,11 +222,7 @@ async def handle_pokestats(message: types.Message, command: CommandObject, bot: 
             if corr and corr.remilia_handle:
                 subject_handle = corr.remilia_handle
             else:
-                await message.reply(
-                    "☝️ para ver tus estadísticas primero tenés que vincular tu cuenta con <code>/login</code> ( ˙꒳​˙ )\n"
-                    "o podés consultar a otro usuario con <code>/pokestats &lt;handle&gt;</code>.",
-                    parse_mode="HTML"
-                )
+                await message.reply(t("pokestats.caller_unlinked", lang), parse_mode="HTML")
                 return
 
         clean_subject = subject_handle.strip().lstrip("@").lstrip("~")
@@ -238,7 +230,7 @@ async def handle_pokestats(message: types.Message, command: CommandObject, bot: 
         # Validate that target belongs to current group
         if clean_subject.lower() not in group_handles:
             await message.reply(
-                f"☝️ el usuario <b>~{html.escape(clean_subject)}</b> no es miembro de este grupo ( ˙꒳​˙ )",
+                t("pokestats.target_not_in_group", lang, handle=html.escape(clean_subject)),
                 parse_mode="HTML"
             )
             return
@@ -292,38 +284,37 @@ async def handle_pokestats(message: types.Message, command: CommandObject, bot: 
 
     if total_sent == 0 and total_received == 0:
         await message.reply(
-            f"ℹ️ sin pokes registrados en este grupo para <b>{subject_disp_esc}</b> todavía ( ˙꒳​˙ )",
+            t("pokestats.empty", lang, target=subject_disp_esc),
             parse_mode="HTML"
         )
         return
 
     lines = [
-        f"📊 <b>poke stats</b> ⸝⸝ {subject_disp_esc} (˶ᵔ ᵕ ᵔ˶)",
+        t("pokestats.card_title", lang, target=subject_disp_esc),
         "──────────────────────────",
-        f"• enviados en el grupo: <b>{total_sent}</b>",
-        f"• recibidos en el grupo: <b>{total_received}</b>",
+        t("pokestats.sent_in_group", lang, count=total_sent),
+        t("pokestats.received_in_group", lang, count=total_received),
     ]
 
     if top_targets_disp:
-        lines.append("\n🎯 <b>blancos favoritos:</b>")
+        lines.append(t("pokestats.favorite_targets", lang))
         for idx, (t_disp, count) in enumerate(top_targets_disp, start=1):
-            lines.append(f"{idx}. <code>{html.escape(t_disp)}</code> — {count} pokes")
+            count_str = t("pokestats.pokes_count", lang, count=count)
+            lines.append(f"{idx}. <code>{html.escape(t_disp)}</code> — {count_str}")
 
     if top_stalkers_disp:
-        lines.append("\n🐢 <b>quiénes más lo/la pokearon:</b>")
+        lines.append(t("pokestats.top_stalkers", lang))
         for idx, (s_disp, count) in enumerate(top_stalkers_disp, start=1):
-            lines.append(f"{idx}. <code>{html.escape(s_disp)}</code> — {count} pokes")
+            count_str = t("pokestats.pokes_count", lang, count=count)
+            lines.append(f"{idx}. <code>{html.escape(s_disp)}</code> — {count_str}")
 
     await message.reply("\n".join(lines), parse_mode="HTML")
 
 
 @router.message(Command("pokeranking"))
-async def handle_pokeranking(message: types.Message, bot: Bot) -> None:
+async def handle_pokeranking(message: types.Message, bot: Bot, lang: str) -> None:
     if message.chat.type not in ("group", "supergroup"):
-        await message.reply(
-            "ℹ️ el ranking de pokes solo está disponible dentro de un grupo ( ˙꒳​˙ )",
-            parse_mode="HTML"
-        )
+        await message.reply(t("pokeranking.error_groups_only", lang), parse_mode="HTML")
         return
 
     async with get_db_session() as session:
@@ -331,10 +322,7 @@ async def handle_pokeranking(message: types.Message, bot: Bot) -> None:
         group_users = await get_group_linked_users(bot, message.chat.id, session)
 
         if not group_users:
-            await message.reply(
-                "ℹ️ ningún miembro de este grupo ha vinculado su cuenta de RemiliaNET todavía ( ˙꒳​˙ )",
-                parse_mode="HTML"
-            )
+            await message.reply(t("pokeranking.no_linked_users", lang), parse_mode="HTML")
             return
 
         group_handles = [u.remilia_handle.lower() for u in group_users if u.remilia_handle]
@@ -351,11 +339,7 @@ async def handle_pokeranking(message: types.Message, bot: Bot) -> None:
         total_pokes = (await session.execute(stmt_total)).scalar() or 0
 
         if total_pokes == 0:
-            await message.reply(
-                "ℹ️ todavía no se registraron pokes entre miembros de este grupo ( ˙꒳​˙ )\n"
-                "usá <code>/poke &lt;handle&gt;</code> para empezar.",
-                parse_mode="HTML"
-            )
+            await message.reply(t("pokeranking.empty", lang), parse_mode="HTML")
             return
 
         # Top senders (only group members poking group members)
@@ -405,21 +389,25 @@ async def handle_pokeranking(message: types.Message, bot: Bot) -> None:
         ]
 
     lines = [
-        f"🏆 <b>pokeranking</b> ⸝⸝ {total_pokes} pokes en el grupo (•̀ᴗ•́)و",
+        t("pokeranking.card_title", lang),
         "──────────────────────────",
-        "🔥 <b>top pokeadores:</b>"
+        t("pokeranking.total_pokes", lang, count=total_pokes),
+        t("pokeranking.top_senders", lang),
     ]
     for idx, (disp, count) in enumerate(top_senders_disp):
-        lines.append(f"{idx+1}. <code>{html.escape(disp)}</code> — {count} pokes")
+        count_str = t("pokestats.pokes_count", lang, count=count)
+        lines.append(f"{idx+1}. <code>{html.escape(disp)}</code> — {count_str}")
 
     if top_victims_disp:
-        lines.append("\n🎯 <b>más pokeados:</b>")
+        lines.append(f"\n{t('pokeranking.top_receivers', lang)}")
         for idx, (disp, count) in enumerate(top_victims_disp):
-            lines.append(f"{idx+1}. <code>{html.escape(disp)}</code> — {count} recibidos")
+            count_str = t("pokestats.pokes_count", lang, count=count)
+            lines.append(f"{idx+1}. <code>{html.escape(disp)}</code> — {count_str}")
 
     if top_rivals_disp:
-        lines.append("\n⚔️ <b>mayor rivalidad:</b>")
+        lines.append(f"\n{t('pokeranking.top_rivalries', lang)}")
         for disp_from, disp_to, count in top_rivals_disp:
-            lines.append(f"• <code>{html.escape(disp_from)}</code> ⇄ <code>{html.escape(disp_to)}</code> ({count} pokes)")
+            count_str = t("pokestats.pokes_count", lang, count=count)
+            lines.append(f"• <code>{html.escape(disp_from)}</code> ⇄ <code>{html.escape(disp_to)}</code> ({count_str})")
 
     await message.reply("\n".join(lines), parse_mode="HTML")

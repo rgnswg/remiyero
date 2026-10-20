@@ -4,6 +4,7 @@ from aiogram import Bot, types
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.i18n import t
 from app.models import UserCorrelation
 
 logger = logging.getLogger("remibot.helpers")
@@ -31,7 +32,7 @@ async def sync_telegram_user(user: types.User, session: AsyncSession) -> UserCor
     return corr
 
 
-async def resolve_target_handle(raw_arg: str, session: AsyncSession) -> tuple[str, str | None]:
+async def resolve_target_handle(raw_arg: str, session: AsyncSession, lang: str = "es") -> tuple[str, str | None]:
     """
     Attempts to resolve whether the provided argument corresponds to a telegram_username
     registered in the bot. If found, returns their linked remilia_handle.
@@ -51,9 +52,13 @@ async def resolve_target_handle(raw_arg: str, session: AsyncSession) -> tuple[st
         if corr.remilia_handle:
             return corr.remilia_handle, None
         else:
-            return clean_arg, f"El usuario de Telegram @{clean_arg} está registrado pero aún no vinculó su cuenta de RemiliaNET con `/login`."
+            return clean_arg, t("helpers.not_linked", lang, username=clean_arg)
 
-    # 2. If not a known Telegram username in DB, assume it is directly a RemiliaNET handle
+    # 2. If explicitly prefixed with '@', it's a Telegram user who hasn't linked their account yet
+    if raw_arg.strip().startswith("@"):
+        return clean_arg, t("helpers.not_linked", lang, username=clean_arg)
+
+    # 3. If not a known Telegram username in DB, assume it is directly a RemiliaNET handle
     return clean_arg, None
 
 
