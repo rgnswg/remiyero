@@ -40,7 +40,7 @@ remibot/
 │   ├── oauth.py        # PKCE S256, token exchange, refresh_token rotation, and Remilia API
 │   ├── i18n/           # Internationalization manager, middleware, and catalogs
 │   │   ├── __init__.py # get_chat_language, set_chat_language, t(), and I18nMiddleware
-│   │   └── locales/    # Modular translation dictionaries (es.py, en.py, etc.)
+│   │   └── locales/    # Modular translation dictionaries (es.py, en.py, ru.py)
 │   ├── handlers/       # Modular Aiogram routers
 │   │   ├── __init__.py # Central router registry (setup_routers)
 │   │   ├── auth.py     # /start, /login, /status, /logout, /help
@@ -83,7 +83,7 @@ remibot/
 
 * `/login`: Initiates authentication with RemiliaNET.
 * `/status`: Displays linked account status, Remilia handle, and session health.
-* `/lang [es|en]` (or `/language`, `/idioma`): Changes group or DM language (restricted to admins in groups).
+* `/lang [es|en|ru]` (or `/language`, `/idioma`): Changes group or DM language (restricted to admins in groups).
 * `/echo ["phrase"]` (or replying `/echo` to a message): Adds a silent echo trigger phrase contextual to the chat (restricted to admins in groups).
 * `/echolist` (or `/echos`): Lists all active silent echo phrases configured in the chat.
 * `/echoremove ["phrase"]` (or `/echorm`, `/echodel`, or replying `/echoremove` to a message): Removes an echo phrase from the chat's list (restricted to admins in groups).
@@ -116,7 +116,7 @@ remibot/
    * **All code, variable names, function/method names, class names, comments (`#`), docstrings, log messages, documentation, and agent context files must strictly be in English.**
    * **User-facing bot messages are managed via `app/i18n/`**.
    * Handlers receive `lang: str` automatically injected by `I18nMiddleware` and look up strings with `t("key.path", lang, **kwargs)`.
-   * Default fallback language is Spanish (`es`), with full support for English (`en`). If a translation key is missing in the target language, `t()` transparently falls back to Spanish (`es`).
+   * Default fallback language is Spanish (`es`), with full support for English (`en`) and Russian (`ru`). If a translation key is missing in the target language, `t()` transparently falls back to Spanish (`es`).
 6. **Anti-Spam & Rate Limiting:**
    * Handled by `AntiSpamMiddleware` in `app/anti_spam.py` running before handler dispatch.
    * Duplicate command spam (e.g. repeated `/poke` without arguments) is suppressed for 5 seconds.
