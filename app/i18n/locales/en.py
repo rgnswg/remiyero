@@ -8,7 +8,7 @@ MESSAGES: dict[str, str] = {
         "  /login                  link remilianet account\n"
         "  /status                 session and linking status\n"
         "  /logout                 unlink account\n"
-        "  /lang [es|en]           change language (admins in groups)\n\n"
+        "  /lang [es|en|ru]        change language (admins in groups)\n\n"
         "  /echo [\"phrase\"]        add echo phrase or on reply (admins)\n"
         "  /echolist               list echo phrases in this chat\n"
         "  /echoremove [\"phrase\"]  remove echo phrase or on reply (admins)\n\n"
