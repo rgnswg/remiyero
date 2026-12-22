@@ -1,0 +1,566 @@
+@font-face {
+  font-family: "Remilia-Mincho";
+  src: url("fonts/RemiliaMincho-Latin.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2010, U+2013-2016, U+2018-201A, U+201C-201E, U+2020-2022, U+2025-2026, U+2030, U+2032-2033, U+2039-203C, U+203E-203F, U+2042, U+2044, U+2047-2049, U+2051, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
+
+.remilia-login {
+  --remilia-login-bg: linear-gradient(180deg, #f0f0f0 0%, #c9c9c9 50%, #7c7a7a 100%);
+  --remilia-login-hover-sheen: rgb(255 255 255 / 55%);
+  --remilia-login-hover-y: -1px;
+  --remilia-login-press-tint: rgb(20 32 72 / 10%);
+  --remilia-login-press-y: 1px;
+  --remilia-login-press-scale: 1;
+  --remilia-login-disabled-bg: linear-gradient(180deg, #f4f4f4 0%, #e3e3e3 100%);
+  --remilia-login-disabled-fg: #a3a3a6;
+  --remilia-login-disabled-border: rgb(80 80 80 / 18%);
+  --remilia-login-disabled-shadow: inset 0 1px 0 rgb(255 255 255 / 70%);
+  --remilia-login-fg: #1f2a2c;
+  --remilia-login-border: rgb(80 80 80 / 40%);
+  --remilia-login-radius-sm: 4px;
+  --remilia-login-radius-md: 8px;
+  --remilia-login-radius: var(--remilia-login-radius-md);
+  --remilia-login-shadow: inset 1px 1px 2px rgb(255 255 255 / 60%),
+    inset -1px -1px 1px rgb(20 32 72 / 20%), 1px 1px 1px rgb(20 32 72 / 30%),
+    1px 2px 4px -1px rgb(20 32 72 / 25%);
+  --remilia-login-shadow-hover: inset 1px 1px 2px rgb(255 255 255 / 70%),
+    inset -1px -1px 1px rgb(20 32 72 / 20%), 1px 2px 2px rgb(20 32 72 / 28%),
+    3px 6px 12px -3px rgb(20 32 72 / 30%);
+  --remilia-login-shadow-press: inset 1px 2px 3px rgb(20 32 72 / 45%),
+    inset -1px -1px 0 rgb(255 255 255 / 20%), 0 1px 0 rgb(255 255 255 / 55%);
+  --remilia-login-focus: #385788;
+  --remilia-login-font: "Remilia-Mincho", "Times New Roman", serif;
+  --remilia-login-weight: 400;
+  --remilia-login-text-shadow: 0 1px 0 rgb(255 255 255 / 45%);
+  --remilia-login-label-y: calc(var(--remilia-login-font-size) * 0.07);
+  --remilia-login-mark-halo: drop-shadow(0 0 1px rgb(255 255 255 / 70%));
+  --remilia-login-ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --remilia-login-height: 40px;
+  --remilia-login-pad: 16px;
+  --remilia-login-gap: 12px;
+  --remilia-login-mark-size: 24px;
+  --remilia-login-font-size: 15px;
+
+  box-sizing: border-box;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--remilia-login-gap);
+  height: var(--remilia-login-height);
+  min-width: 140px;
+  margin: 0;
+  padding: 0 var(--remilia-login-pad);
+  border: 1px solid var(--remilia-login-border);
+  border-radius: var(--remilia-login-radius);
+  background: var(--remilia-login-bg);
+  box-shadow: var(--remilia-login-shadow);
+  color: var(--remilia-login-fg);
+  font-family: var(--remilia-login-font);
+  font-size: var(--remilia-login-font-size);
+  font-weight: var(--remilia-login-weight);
+  line-height: 1;
+  letter-spacing: normal;
+  text-decoration: none;
+  text-shadow: var(--remilia-login-text-shadow);
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: box-shadow 180ms var(--remilia-login-ease), transform 180ms var(--remilia-login-ease);
+}
+
+.remilia-login::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: radial-gradient(120% 110% at 50% 0%, var(--remilia-login-hover-sheen), transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms var(--remilia-login-ease);
+}
+
+.remilia-login::after {
+  content: "";
+  position: absolute;
+  inset: calc(min(-2px, (var(--remilia-login-height) - 44px) / 2) - 1px);
+  transition: transform 180ms var(--remilia-login-ease);
+}
+
+.remilia-login:where(:not(:disabled, [aria-disabled="true"])):hover::after {
+  transform: translateY(calc(var(--remilia-login-hover-y) * -1));
+}
+
+.remilia-login:where(:not(:disabled, [aria-disabled="true"])):active::after {
+  transform: scale(calc(1 / var(--remilia-login-press-scale)))
+    translateY(calc(var(--remilia-login-press-y) * -1));
+  transition-duration: 60ms;
+}
+
+.remilia-login > * {
+  position: relative;
+}
+
+.remilia-login:where(:not(:disabled, [aria-disabled="true"])):hover {
+  box-shadow: var(--remilia-login-shadow-hover);
+  transform: translateY(var(--remilia-login-hover-y));
+  color: var(--remilia-login-fg);
+  text-decoration: none;
+}
+
+.remilia-login:where(:not(:disabled, [aria-disabled="true"])):hover::before {
+  opacity: 1;
+}
+
+.remilia-login:where(:not(:disabled, [aria-disabled="true"])):active {
+  box-shadow: var(--remilia-login-shadow-press);
+  transform: translateY(var(--remilia-login-press-y)) scale(var(--remilia-login-press-scale));
+  transition-duration: 60ms;
+}
+
+.remilia-login:where(:not(:disabled, [aria-disabled="true"])):active::before {
+  background: var(--remilia-login-press-tint);
+  opacity: 1;
+  transition: none;
+}
+
+.remilia-login:focus-visible {
+  outline: 2px solid var(--remilia-login-focus);
+  outline-offset: 2px;
+}
+
+.remilia-login:is(:disabled, [aria-disabled="true"]) {
+  border-color: var(--remilia-login-disabled-border);
+  background: var(--remilia-login-disabled-bg);
+  box-shadow: var(--remilia-login-disabled-shadow);
+  color: var(--remilia-login-disabled-fg);
+  text-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.remilia-login:is(:disabled, [aria-disabled="true"])::before {
+  content: none;
+}
+
+.remilia-login:is(:disabled, [aria-disabled="true"]) .remilia-login__mark {
+  opacity: 0.5;
+}
+
+.remilia-login__mark {
+  display: block;
+  flex: none;
+  width: var(--remilia-login-mark-size);
+  height: var(--remilia-login-mark-size);
+  filter: var(--remilia-login-mark-halo);
+}
+
+.remilia-login__label {
+  translate: 0 var(--remilia-login-label-y);
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+}
+
+.remilia-login--logo-center .remilia-login__label {
+  flex: 0 1 auto;
+}
+
+.remilia-login--classic-navy {
+  --remilia-login-bg: linear-gradient(180deg, #3b49c7 0%, #273083 50%, #21296c 100%);
+  --remilia-login-hover-sheen: rgb(255 255 255 / 30%);
+  --remilia-login-press-tint: rgb(10 16 48 / 22%);
+  --remilia-login-fg: #ffffff;
+  --remilia-login-border: rgb(0 100 180 / 40%);
+  --remilia-login-text-shadow: 0 -1px 0 rgb(20 32 72 / 50%);
+}
+
+.remilia-login--aqua-blue,
+.remilia-login--aqua-white,
+.remilia-login--aqua-custom {
+  --remilia-login-gloss-strong: linear-gradient(180deg, rgb(255 255 255 / 90%) 0%,
+      rgb(255 255 255 / 35%) 46%, rgb(255 255 255 / 0%) 50%);
+  --remilia-login-gloss: linear-gradient(180deg, rgb(255 255 255 / 55%) 0%,
+      rgb(255 255 255 / 15%) 46%, rgb(255 255 255 / 0%) 50%);
+  --remilia-login-bg: var(--remilia-login-gloss),
+    linear-gradient(180deg, #0a47b3 0%, #1d68d8 55%, #5aa6f5 100%);
+  --remilia-login-hover-sheen: rgb(255 255 255 / 40%);
+  --remilia-login-press-tint: rgb(0 20 70 / 18%);
+  --remilia-login-fg: #ffffff;
+  --remilia-login-border: #1a4a9c;
+  --remilia-login-radius-sm: 999px;
+  --remilia-login-radius-md: 999px;
+  --remilia-login-shadow: 0 1px 2px rgb(0 0 0 / 35%), 0 2px 5px -1px rgb(0 40 110 / 35%),
+    inset 0 -3px 5px rgb(170 225 255 / 45%);
+  --remilia-login-shadow-hover: 0 2px 4px rgb(0 0 0 / 30%), 0 5px 12px -3px rgb(0 40 110 / 45%),
+    inset 0 -4px 7px rgb(170 225 255 / 70%);
+  --remilia-login-shadow-press: 0 1px 1px rgb(0 0 0 / 35%),
+    inset 0 2px 4px rgb(0 20 70 / 40%);
+  --remilia-login-focus: #3a86ee;
+  --remilia-login-text-shadow: 0 -1px 1px rgb(0 25 80 / 75%);
+}
+
+.remilia-login--aqua-white {
+  --remilia-login-fg: #000000;
+  --remilia-login-text-shadow: 0 1px 1px rgb(255 255 255 / 55%);
+  --remilia-login-bg: var(--remilia-login-gloss-strong),
+    linear-gradient(180deg, #d9d9d9 0%, #eeeeee 55%, #ffffff 100%);
+  --remilia-login-hover-sheen: rgb(150 195 255 / 35%);
+  --remilia-login-press-tint: rgb(0 0 0 / 12%);
+  --remilia-login-shadow-hover: 0 2px 4px rgb(0 0 0 / 25%), 0 5px 12px -3px rgb(0 0 0 / 22%),
+    inset 0 -4px 7px rgb(255 255 255 / 85%);
+  --remilia-login-border: #8a8a8a;
+  --remilia-login-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 2px 5px -1px rgb(0 0 0 / 20%),
+    inset 0 -3px 5px rgb(255 255 255 / 60%);
+  --remilia-login-shadow-press: 0 1px 1px rgb(0 0 0 / 30%),
+    inset 0 2px 4px rgb(0 0 0 / 25%);
+}
+
+.remilia-login--material-light,
+.remilia-login--material-dark,
+.remilia-login--material-blue,
+.remilia-login--material-custom {
+  --remilia-login-bg: #ffffff;
+  --remilia-login-hover-sheen: rgb(31 31 31 / 6%);
+  --remilia-login-press-tint: rgb(31 31 31 / 12%);
+  --remilia-login-press-y: 0px;
+  --remilia-login-press-scale: 0.98;
+  --remilia-login-hover-y: 0px;
+  --remilia-login-fg: #1f1f1f;
+  --remilia-login-border: #747775;
+  --remilia-login-radius-sm: 4px;
+  --remilia-login-radius-md: 4px;
+  --remilia-login-shadow: none;
+  --remilia-login-shadow-hover: 0 1px 1px rgb(60 64 67 / 28%), 0 1px 2px rgb(60 64 67 / 12%);
+  --remilia-login-shadow-press: none;
+  --remilia-login-focus: #0b57d0;
+  --remilia-login-text-shadow: none;
+  --remilia-login-pad: 12px;
+  --remilia-login-font-size: 14px;
+  --remilia-login-mark-size: 20px;
+  --remilia-login-label-y: 0px;
+}
+
+.remilia-login--material-dark {
+  --remilia-login-bg: #131314;
+  --remilia-login-hover-sheen: rgb(227 227 227 / 12%);
+  --remilia-login-press-tint: rgb(227 227 227 / 12%);
+  --remilia-login-fg: #e3e3e3;
+  --remilia-login-border: #8e918f;
+  --remilia-login-focus: #a8c7fa;
+}
+
+.remilia-login--material-blue {
+  --remilia-login-bg: #0b57d0;
+  --remilia-login-hover-sheen: rgb(255 255 255 / 20%);
+  --remilia-login-press-tint: rgb(255 255 255 / 12%);
+  --remilia-login-fg: #ffffff;
+  --remilia-login-border: #0b57d0;
+}
+
+.remilia-login:is(.remilia-login--classic-custom, .remilia-login--aqua-custom,
+    .remilia-login--material-custom) {
+  --remilia-login-lightness: 0.545;
+  --remilia-login-label-lightness: clamp(0, (0.64 - var(--remilia-login-lightness)) * 1000, 1);
+  --remilia-login-shade: 0.27 calc(var(--remilia-login-chroma) * 0.5) var(--remilia-login-hue);
+  --remilia-login-glint: calc(var(--remilia-login-lightness) + 0.45) calc(var(--remilia-login-chroma) * 0.35) var(--remilia-login-hue);
+  --remilia-login-fg: oklch(var(--remilia-login-label-lightness) 0 0);
+  --remilia-login-text-shadow: 0 -1px 0 oklch(calc(1 - var(--remilia-login-label-lightness)) 0 0 / 35%);
+  --remilia-login-focus: oklch(calc(var(--remilia-login-lightness) + 0.1) calc(var(--remilia-login-chroma) * 0.8) var(--remilia-login-hue));
+}
+
+.remilia-login.remilia-login--classic-custom {
+  --remilia-login-chroma: 0.102;
+  --remilia-login-hue: 270;
+  --remilia-login-bg: linear-gradient(180deg,
+      oklch(calc(var(--remilia-login-lightness) + 0.119) calc(var(--remilia-login-chroma) * 1.41) var(--remilia-login-hue)) 0%,
+      oklch(var(--remilia-login-lightness) var(--remilia-login-chroma) var(--remilia-login-hue)) 50%,
+      oklch(calc(var(--remilia-login-lightness) - 0.038) calc(var(--remilia-login-chroma) * 0.84) var(--remilia-login-hue)) 100%);
+  --remilia-login-hover-sheen: oklch(var(--remilia-login-glint) / 45%);
+  --remilia-login-press-tint: oklch(var(--remilia-login-shade) / 22%);
+  --remilia-login-border: oklch(calc(var(--remilia-login-lightness) + 0.15) var(--remilia-login-chroma) var(--remilia-login-hue) / 40%);
+  --remilia-login-shadow: inset 1px 1px 2px oklch(var(--remilia-login-glint) / 60%),
+    inset -1px -1px 1px oklch(var(--remilia-login-shade) / 20%),
+    1px 1px 1px oklch(var(--remilia-login-shade) / 30%),
+    1px 2px 4px -1px oklch(var(--remilia-login-shade) / 25%);
+  --remilia-login-shadow-hover: inset 1px 1px 2px oklch(var(--remilia-login-glint) / 70%),
+    inset -1px -1px 1px oklch(var(--remilia-login-shade) / 20%),
+    1px 2px 2px oklch(var(--remilia-login-shade) / 28%),
+    3px 6px 12px -3px oklch(var(--remilia-login-shade) / 30%);
+  --remilia-login-shadow-press: inset 1px 2px 3px oklch(var(--remilia-login-shade) / 45%),
+    inset -1px -1px 0 rgb(255 255 255 / 20%), 0 1px 0 rgb(255 255 255 / 55%);
+}
+
+.remilia-login.remilia-login--aqua-custom {
+  --remilia-login-lightness: 0.46;
+  --remilia-login-chroma: 0.114;
+  --remilia-login-hue: 260;
+  --remilia-login-gloss: linear-gradient(180deg, oklch(var(--remilia-login-glint) / 75%) 0%,
+      oklch(var(--remilia-login-glint) / 25%) 46%, oklch(var(--remilia-login-glint) / 0%) 50%);
+  --remilia-login-bg: var(--remilia-login-gloss),
+    linear-gradient(180deg,
+      oklch(calc(var(--remilia-login-lightness) - 0.102) calc(var(--remilia-login-chroma) * 0.97) var(--remilia-login-hue)) 0%,
+      oklch(var(--remilia-login-lightness) var(--remilia-login-chroma) var(--remilia-login-hue)) 55%,
+      oklch(calc(var(--remilia-login-lightness) + 0.172) calc(var(--remilia-login-chroma) * 0.74) var(--remilia-login-hue)) 100%);
+  --remilia-login-border: oklch(calc(var(--remilia-login-lightness) - 0.112) calc(var(--remilia-login-chroma) * 0.77) var(--remilia-login-hue));
+  --remilia-login-hover-sheen: oklch(var(--remilia-login-glint) / 50%);
+  --remilia-login-press-tint: oklch(var(--remilia-login-shade) / 18%);
+  --remilia-login-shadow: 0 1px 2px rgb(0 0 0 / 35%),
+    0 2px 5px -1px oklch(0.35 calc(var(--remilia-login-chroma) * 0.6) var(--remilia-login-hue) / 35%),
+    inset 0 -3px 5px oklch(var(--remilia-login-glint) / 45%);
+  --remilia-login-shadow-hover: 0 2px 4px rgb(0 0 0 / 30%),
+    0 5px 12px -3px oklch(0.35 calc(var(--remilia-login-chroma) * 0.6) var(--remilia-login-hue) / 45%),
+    inset 0 -4px 7px oklch(var(--remilia-login-glint) / 65%);
+  --remilia-login-shadow-press: 0 1px 1px rgb(0 0 0 / 35%),
+    inset 0 2px 4px oklch(var(--remilia-login-shade) / 40%);
+  --remilia-login-text-shadow: 0 -1px 1px oklch(calc(1 - var(--remilia-login-label-lightness)) 0 0 / 50%);
+}
+
+.remilia-login.remilia-login--material-custom {
+  --remilia-login-chroma: 0.102;
+  --remilia-login-hue: 260;
+  --remilia-login-bg: oklch(var(--remilia-login-lightness) var(--remilia-login-chroma) var(--remilia-login-hue));
+  --remilia-login-hover-sheen: oklch(var(--remilia-login-glint) / 25%);
+  --remilia-login-press-tint: oklch(var(--remilia-login-label-lightness) 0 0 / 12%);
+  --remilia-login-border: oklch(var(--remilia-login-lightness) var(--remilia-login-chroma) var(--remilia-login-hue));
+  --remilia-login-text-shadow: none;
+}
+
+.remilia-login.remilia-login--classic-navy {
+  --remilia-login-disabled-bg: linear-gradient(180deg, oklch(0.64 0.06 272) 0%, oklch(0.58 0.05 272) 100%);
+  --remilia-login-disabled-fg: rgb(255 255 255 / 70%);
+  --remilia-login-disabled-border: oklch(0.55 0.05 272 / 50%);
+  --remilia-login-disabled-shadow: inset 0 1px 0 rgb(255 255 255 / 25%);
+}
+
+.remilia-login.remilia-login--classic-custom {
+  --remilia-login-disabled-bg: linear-gradient(180deg,
+      oklch(calc(var(--remilia-login-lightness) + 0.2) calc(var(--remilia-login-chroma) * 0.45) var(--remilia-login-hue)) 0%,
+      oklch(calc(var(--remilia-login-lightness) + 0.14) calc(var(--remilia-login-chroma) * 0.4) var(--remilia-login-hue)) 100%);
+  --remilia-login-disabled-fg: oklch(var(--remilia-login-label-lightness) 0 0 / 60%);
+  --remilia-login-disabled-border: oklch(calc(var(--remilia-login-lightness) + 0.1) calc(var(--remilia-login-chroma) * 0.4) var(--remilia-login-hue) / 50%);
+  --remilia-login-disabled-shadow: inset 0 1px 0 rgb(255 255 255 / 25%);
+}
+
+.remilia-login.remilia-login--aqua-white {
+  --remilia-login-disabled-bg: var(--remilia-login-gloss-strong),
+    linear-gradient(180deg, #ececec 0%, #f6f6f6 55%, #ffffff 100%);
+  --remilia-login-disabled-fg: #a8a8a8;
+  --remilia-login-disabled-border: #c4c4c4;
+  --remilia-login-disabled-shadow: inset 0 -2px 4px rgb(255 255 255 / 60%);
+}
+
+.remilia-login.remilia-login--aqua-blue {
+  --remilia-login-disabled-bg: var(--remilia-login-gloss),
+    linear-gradient(180deg, #8fb0e6 0%, #a9c6f0 55%, #cfe0f8 100%);
+  --remilia-login-disabled-fg: rgb(255 255 255 / 85%);
+  --remilia-login-disabled-border: #8aa6d6;
+  --remilia-login-disabled-shadow: inset 0 -2px 4px rgb(220 235 255 / 50%);
+}
+
+.remilia-login.remilia-login--aqua-custom {
+  --remilia-login-disabled-bg: var(--remilia-login-gloss),
+    linear-gradient(180deg, oklch(calc(var(--remilia-login-lightness) + 0.18) calc(var(--remilia-login-chroma) * 0.45) var(--remilia-login-hue)) 0%,
+      oklch(calc(var(--remilia-login-lightness) + 0.25) calc(var(--remilia-login-chroma) * 0.4) var(--remilia-login-hue)) 55%,
+      oklch(calc(var(--remilia-login-lightness) + 0.34) calc(var(--remilia-login-chroma) * 0.3) var(--remilia-login-hue)) 100%);
+  --remilia-login-disabled-fg: rgb(255 255 255 / 85%);
+  --remilia-login-disabled-border: oklch(calc(var(--remilia-login-lightness) + 0.15) calc(var(--remilia-login-chroma) * 0.45) var(--remilia-login-hue));
+  --remilia-login-disabled-shadow: inset 0 -2px 4px oklch(var(--remilia-login-glint) / 40%);
+}
+
+.remilia-login.remilia-login--material-light {
+  --remilia-login-disabled-bg: #ffffff;
+  --remilia-login-disabled-fg: rgb(31 31 31 / 38%);
+  --remilia-login-disabled-border: rgb(31 31 31 / 12%);
+  --remilia-login-disabled-shadow: none;
+}
+
+.remilia-login.remilia-login--material-dark {
+  --remilia-login-disabled-bg: #131314;
+  --remilia-login-disabled-fg: rgb(227 227 227 / 38%);
+  --remilia-login-disabled-border: rgb(227 227 227 / 12%);
+  --remilia-login-disabled-shadow: none;
+}
+
+.remilia-login.remilia-login--material-blue {
+  --remilia-login-disabled-bg: oklch(0.66 0.07 261);
+  --remilia-login-disabled-fg: rgb(255 255 255 / 75%);
+  --remilia-login-disabled-border: oklch(0.66 0.07 261);
+  --remilia-login-disabled-shadow: none;
+}
+
+.remilia-login.remilia-login--material-custom {
+  --remilia-login-disabled-bg: oklch(calc(var(--remilia-login-lightness) + 0.12) calc(var(--remilia-login-chroma) * 0.45) var(--remilia-login-hue));
+  --remilia-login-disabled-fg: oklch(var(--remilia-login-label-lightness) 0 0 / 60%);
+  --remilia-login-disabled-border: oklch(calc(var(--remilia-login-lightness) + 0.12) calc(var(--remilia-login-chroma) * 0.45) var(--remilia-login-hue));
+  --remilia-login-disabled-shadow: none;
+}
+
+.remilia-login--sm {
+  --remilia-login-radius: var(--remilia-login-radius-sm);
+  --remilia-login-height: 32px;
+  --remilia-login-pad: 12px;
+  --remilia-login-gap: 8px;
+  --remilia-login-mark-size: 20px;
+  --remilia-login-font-size: 13px;
+}
+
+.remilia-login--block {
+  display: flex;
+  width: 100%;
+  max-width: 320px;
+}
+
+.remilia-login--icon {
+  width: var(--remilia-login-height);
+  min-width: 0;
+  padding: 0;
+}
+
+.remilia-login__hidden,
+.remilia-login--icon .remilia-login__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes remilia-login-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  12.5% {
+    transform: rotate(10deg);
+  }
+
+  25% {
+    transform: rotate(29deg);
+  }
+
+  37.5% {
+    transform: rotate(46deg);
+  }
+
+  50% {
+    transform: rotate(58deg);
+  }
+
+  62.5% {
+    transform: rotate(65deg);
+  }
+
+  75% {
+    transform: rotate(69deg);
+  }
+
+  87.5% {
+    transform: rotate(71deg);
+  }
+
+  100% {
+    transform: rotate(72deg);
+  }
+}
+
+.remilia-login--spin:where(:not(:disabled, [aria-disabled="true"])):is(:hover, :focus-visible) .remilia-login__mark {
+  animation: remilia-login-spin 300ms step-end;
+}
+
+.remilia-login--spin:is(.remilia-login--material-light, .remilia-login--material-dark,
+    .remilia-login--material-blue, .remilia-login--material-custom) .remilia-login__mark {
+  transition: transform 180ms var(--remilia-login-ease);
+}
+
+.remilia-login--spin:is(.remilia-login--material-light, .remilia-login--material-dark,
+    .remilia-login--material-blue, .remilia-login--material-custom):where(:not(:disabled, [aria-disabled="true"])):is(:hover, :focus-visible) .remilia-login__mark {
+  animation: none;
+  transform: translateY(-1px);
+}
+
+.remilia-login--uppercase {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.remilia-login--uppercase .remilia-login__label {
+  font-size: 0.9em;
+}
+
+.remilia-login--pill {
+  --remilia-login-radius: 999px;
+}
+
+.remilia-login--expand {
+  --remilia-login-radius: 999px;
+  interpolate-size: allow-keywords;
+  min-width: 0;
+  padding: 0 calc((var(--remilia-login-height) - var(--remilia-login-mark-size)) / 2 - 1px);
+  gap: 0;
+  transition: box-shadow 180ms var(--remilia-login-ease), transform 180ms var(--remilia-login-ease),
+    padding 220ms var(--remilia-login-ease), gap 220ms var(--remilia-login-ease);
+}
+
+.remilia-login--expand .remilia-login__label {
+  width: 0;
+  opacity: 0;
+  text-overflow: clip;
+  transition: width 220ms var(--remilia-login-ease), opacity 120ms ease;
+}
+
+.remilia-login--expand:is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) {
+  gap: var(--remilia-login-gap);
+  padding: 0 var(--remilia-login-pad);
+}
+
+.remilia-login--expand:is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .remilia-login__label {
+  width: auto;
+  opacity: 1;
+  transition: width 220ms var(--remilia-login-ease), opacity 160ms ease 60ms;
+}
+
+.remilia-login--still,
+.remilia-login--still::before,
+.remilia-login--still::after,
+.remilia-login--still .remilia-login__mark,
+.remilia-login--still .remilia-login__label {
+  transition: none;
+}
+
+.remilia-login--still.remilia-login--spin .remilia-login__mark {
+  transition: none;
+}
+
+.remilia-login--still.remilia-login--spin:is(:hover, :focus-visible) .remilia-login__mark {
+  animation: none;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .remilia-login,
+  .remilia-login::before,
+  .remilia-login::after,
+  .remilia-login__mark,
+  .remilia-login__label {
+    transition: none;
+  }
+
+  .remilia-login.remilia-login--spin .remilia-login__mark {
+    transition: none;
+  }
+
+  .remilia-login.remilia-login--spin:is(:hover, :focus-visible) .remilia-login__mark {
+    animation: none;
+    transform: none;
+  }
+}

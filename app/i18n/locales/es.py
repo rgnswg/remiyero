@@ -14,7 +14,8 @@ MESSAGES: dict[str, str] = {
         "  /echoremove [\"frase\"]   eliminar frase de eco o en reply (admins)\n\n"
         "  /poke &lt;handle&gt;          enviar poke (@user, ~handle o reply)\n"
         "  /pokestats [handle]     estadisticas de pokes en el grupo\n"
-        "  /pokeranking            ranking de pokes del grupo\n\n"
+        "  /pokeranking            ranking de pokes del grupo\n"
+        "  /friend &lt;handle&gt;        enviar solicitud de amistad (@user, ~handle o reply)\n\n"
         "  /beetle [handle]        perfil e inventario de beetlegame\n"
         "  /beetleranking          ranking de coleccionistas del grupo\n\n"
         "  /help                   mostrar esta ayuda</code>"
@@ -190,6 +191,44 @@ MESSAGES: dict[str, str] = {
     "echo.not_found": "<code>error: la frase no estaba configurada en este chat</code>",
     "echo.cleared": "se eliminaron todas las frases de eco de este chat.",
     "echo.empty": "no hay frases de eco configuradas en este chat.",
+
+    # ── Friends ─────────────────────────────────────────────────────
+    "friend.usage": (
+        "<code>usage: /friend &lt;@user | ~handle&gt;\n"
+        "       /friend (en reply)</code>"
+    ),
+    "friend.error_bot": "<code>error: cannot add a bot as friend</code>",
+    "friend.error_self": "<code>error: no podés enviarte una solicitud a vos mismo</code>",
+    "friend.replied_unlinked": (
+        "usuario {name} no vinculado.\n"
+        "<code>usage: /friend ~&lt;remilia_handle&gt;</code>"
+    ),
+    "friend.caller_unlinked": (
+        "cuenta no vinculada.\n"
+        "<code>usage: /login</code>"
+    ),
+    "friend.insufficient_scope": "<code>error: permisos insuficientes (ejecutá /login para habilitar remilia:social.write)</code>",
+    "friend.not_found": "<code>error: ~{target} no existe en remilianet</code>",
+    "friend.error_api": "<code>error: {reason}</code>",
+    "friend.error_generic": "<code>error: fallo al enviar solicitud a {target}</code>",
+    "friend.request_sent": "💌 <b>{caller}</b> le envió una solicitud de amistad a <b>{target}</b> (˶ᵔ ᵕ ᵔ˶)",
+    "friend.dm_incoming": (
+        "💌 <b>nueva solicitud de amistad en remilianet</b> (˶ᵔ ᵕ ᵔ˶)\n"
+        "──────────────────────────\n"
+        "• <b>de:</b> {sender_tg} (<code>~{sender_handle}</code>)\n\n"
+        "¿querés aceptar la solicitud?"
+    ),
+    "friend.btn_accept": "✅ Aceptar",
+    "friend.btn_reject": "❌ Rechazar",
+    "friend.accepted_toast": "¡Solicitud aceptada!",
+    "friend.rejected_toast": "Solicitud rechazada",
+    "friend.dm_accepted": (
+        "🤝 <b>solicitud aceptada</b> (˶ᵔ ᵕ ᵔ˶)\n"
+        "──────────────────────────\n"
+        "ahora sos amigo de <code>~{sender_handle}</code> en remilianet (•̀ᴗ•́)و"
+    ),
+    "friend.dm_rejected": "solicitud de amistad de <code>~{sender_handle}</code> rechazada.",
+    "friend.dm_sender_accepted": "🎉 <code>~{target_handle}</code> aceptó tu solicitud de amistad en remilianet (˶ᵔ ᵕ ᵔ˶)",
 
     # ── Helpers ─────────────────────────────────────────────────────
     "helpers.not_linked": "@{username} no vinculó su cuenta con /login",

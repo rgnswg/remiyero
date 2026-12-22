@@ -100,7 +100,7 @@ class ChatSettings(Base):
     __tablename__ = "chat_settings"
 
     chat_id = Column(BigInteger, primary_key=True)
-    language = Column(String(10), default="es", nullable=False)
+    language = Column(String(10), default="en", nullable=False)
     created_at = Column(UTCDateTime, default=utc_now, nullable=False)
     updated_at = Column(UTCDateTime, default=utc_now, onupdate=utc_now, nullable=False)
 

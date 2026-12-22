@@ -291,9 +291,17 @@ async def handle_silent_echo(message: types.Message) -> None:
 
     msg_text = message.text.strip()
 
+    # Fast-path: check in-memory cache before opening any DB session
+    cached_phrases = _CHAT_ECHO_CACHE.get(message.chat.id)
+    if cached_phrases is not None:
+        if not cached_phrases:
+            return
+        if not any(matches_echo_phrase(msg_text, p) for p in cached_phrases if p.strip()):
+            return
+
     try:
         async with get_db_session() as session:
-            # 1. Fetch chat-specific phrases
+            # 1. Fetch chat-specific phrases (populates cache on first message in chat)
             phrases = await get_chat_echo_phrases(message.chat.id, session)
             if not phrases:
                 return

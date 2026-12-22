@@ -197,24 +197,30 @@ async def handle_beetleranking(message: types.Message, bot: Bot, lang: str) -> N
                 if cached:
                     user_metrics_map[user.remilia_handle] = (user, cached, "error")
 
+        fetch_sem = asyncio.Semaphore(8)
+
         async def fetch_for_user(u, tok):
-            try:
-                st, cd = await asyncio.gather(
-                    fetch_beetle_state(tok),
-                    fetch_beetle_cards(tok),
-                    return_exceptions=True
-                )
-                if isinstance(st, InsufficientScopeError) or isinstance(cd, InsufficientScopeError):
+            async with fetch_sem:
+                try:
+                    st, cd = await asyncio.gather(
+                        fetch_beetle_state(tok),
+                        fetch_beetle_cards(tok),
+                        return_exceptions=True
+                    )
+                    if isinstance(st, InsufficientScopeError) or isinstance(cd, InsufficientScopeError):
+                        return u, None, "necesita_permisos"
+                    if isinstance(st, Exception) and isinstance(cd, Exception):
+                        logger.warning(f"Both beetle endpoints failed for @{u.remilia_handle}: {st} | {cd}")
+                        return u, None, "error"
+                    st_data = st if not isinstance(st, Exception) else {}
+                    cd_data = cd if not isinstance(cd, Exception) else {}
+                    m = parse_beetle_metrics(st_data, cd_data)
+                    return u, m, None
+                except InsufficientScopeError:
                     return u, None, "necesita_permisos"
-                st_data = st if not isinstance(st, Exception) else {}
-                cd_data = cd if not isinstance(cd, Exception) else {}
-                m = parse_beetle_metrics(st_data, cd_data)
-                return u, m, None
-            except InsufficientScopeError:
-                return u, None, "necesita_permisos"
-            except Exception as err:
-                logger.warning(f"Error fetching beetlegame for @{u.remilia_handle}: {err}")
-                return u, None, "error"
+                except Exception as err:
+                    logger.warning(f"Error fetching beetlegame for @{u.remilia_handle}: {err}")
+                    return u, None, "error"
 
         if user_tokens:
             results = await asyncio.gather(*[fetch_for_user(u, tok) for u, tok in user_tokens])
@@ -377,6 +383,8 @@ async def handle_beetle(message: types.Message, command: CommandObject, lang: st
                 )
                 if isinstance(st, InsufficientScopeError) or isinstance(cd, InsufficientScopeError):
                     scope_error = True
+                elif isinstance(st, Exception) and isinstance(cd, Exception):
+                    logger.warning(f"Both beetle endpoints failed for ~{clean_subject}: {st} | {cd}")
                 else:
                     st_data = st if not isinstance(st, Exception) else {}
                     cd_data = cd if not isinstance(cd, Exception) else {}

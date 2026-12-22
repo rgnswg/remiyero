@@ -14,7 +14,8 @@ MESSAGES: dict[str, str] = {
         "  /echoremove [\"phrase\"]  remove echo phrase or on reply (admins)\n\n"
         "  /poke &lt;handle&gt;          send poke (@user, ~handle or reply)\n"
         "  /pokestats [handle]     poke statistics in this group\n"
-        "  /pokeranking            group poke ranking\n\n"
+        "  /pokeranking            group poke ranking\n"
+        "  /friend &lt;handle&gt;        send friend request (@user, ~handle or reply)\n\n"
         "  /beetle [handle]        beetlegame profile and inventory\n"
         "  /beetleranking          group beetle collectors ranking\n\n"
         "  /help                   show this help</code>"
@@ -190,6 +191,44 @@ MESSAGES: dict[str, str] = {
     "echo.not_found": "<code>error: phrase was not configured in this chat</code>",
     "echo.cleared": "all custom echo phrases cleared for this chat.",
     "echo.empty": "no echo phrases configured in this chat.",
+
+    # ── Friends ─────────────────────────────────────────────────────
+    "friend.usage": (
+        "<code>usage: /friend &lt;@user | ~handle&gt;\n"
+        "       /friend (on reply)</code>"
+    ),
+    "friend.error_bot": "<code>error: cannot add a bot as friend</code>",
+    "friend.error_self": "<code>error: you cannot send a friend request to yourself</code>",
+    "friend.replied_unlinked": (
+        "user {name} not linked.\n"
+        "<code>usage: /friend ~&lt;remilia_handle&gt;</code>"
+    ),
+    "friend.caller_unlinked": (
+        "account not linked.\n"
+        "<code>usage: /login</code>"
+    ),
+    "friend.insufficient_scope": "<code>error: insufficient permissions (run /login to enable remilia:social.write)</code>",
+    "friend.not_found": "<code>error: ~{target} does not exist on remilianet</code>",
+    "friend.error_api": "<code>error: {reason}</code>",
+    "friend.error_generic": "<code>error: failed to send friend request to {target}</code>",
+    "friend.request_sent": "💌 <b>{caller}</b> sent a friend request to <b>{target}</b> (˶ᵔ ᵕ ᵔ˶)",
+    "friend.dm_incoming": (
+        "💌 <b>new friend request on remilianet</b> (˶ᵔ ᵕ ᵔ˶)\n"
+        "──────────────────────────\n"
+        "• <b>from:</b> {sender_tg} (<code>~{sender_handle}</code>)\n\n"
+        "do you want to accept this request?"
+    ),
+    "friend.btn_accept": "✅ Accept",
+    "friend.btn_reject": "❌ Reject",
+    "friend.accepted_toast": "Request accepted!",
+    "friend.rejected_toast": "Request declined",
+    "friend.dm_accepted": (
+        "🤝 <b>request accepted</b> (˶ᵔ ᵕ ᵔ˶)\n"
+        "──────────────────────────\n"
+        "you are now friends with <code>~{sender_handle}</code> on remilianet (•̀ᴗ•́)و"
+    ),
+    "friend.dm_rejected": "friend request from <code>~{sender_handle}</code> declined.",
+    "friend.dm_sender_accepted": "🎉 <code>~{target_handle}</code> accepted your friend request on remilianet (˶ᵔ ᵕ ᵔ˶)",
 
     # ── Helpers ─────────────────────────────────────────────────────
     "helpers.not_linked": "@{username} has not linked their account with /login",

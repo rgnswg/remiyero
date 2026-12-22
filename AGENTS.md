@@ -47,6 +47,7 @@ remibot/
 │   │   ├── lang.py     # /lang, /language, /idioma
 │   │   ├── pokes.py    # /poke, /pokestats, /pokeranking
 │   │   ├── beetle.py   # /beetle, /beetleranking, parse_beetle_metrics
+│   │   ├── friends.py  # /friend, /addfriend + interactive DM callbacks
 │   │   └── echo.py     # Silent echo listener forwarding to Remilia Global Chat
 │   ├── bot.py          # Bot and Dispatcher initialization + router setup
 │   ├── server.py       # FastAPI server handling GET /callback and GET /health
@@ -92,6 +93,7 @@ remibot/
   * *Smart resolution:* Accepts Telegram usernames (`@user`), native RemiliaNET handles (`~handle`), or direct replies to messages in groups.
 * `/pokestats [handle]`: Detailed poke stats for a group member (sent, received, favorites, nemesis). Accepts `@user`, `~handle`, or reply. Restricted to group interactions.
 * `/pokeranking`: Group leaderboard featuring top pokers, most poked, and top rivalries between linked group members.
+* `/friend <handle>` (or `/addfriend`): Sends a friend request on RemiliaNET (via `@user`, `~handle`, or replying to a message) and notifies the recipient in DM with Accept/Reject buttons.
 * `/beetleranking` (or `/beetleboard`): Beetlegame leaderboard for group members (total beetles, unique species/cards, level, and XP).
 * `/beetle [handle]` (or `/beetlestats`): Detailed Beetlegame profile showcasing vitrine, hammers, durability, and botanical garden. Accepts `@user`, `~handle`, or reply.
 * `/help` (or `/ayuda`): Shows the complete commands reference.
@@ -116,7 +118,7 @@ remibot/
    * **All code, variable names, function/method names, class names, comments (`#`), docstrings, log messages, documentation, and agent context files must strictly be in English.**
    * **User-facing bot messages are managed via `app/i18n/`**.
    * Handlers receive `lang: str` automatically injected by `I18nMiddleware` and look up strings with `t("key.path", lang, **kwargs)`.
-   * Default fallback language is Spanish (`es`), with full support for English (`en`) and Russian (`ru`). If a translation key is missing in the target language, `t()` transparently falls back to Spanish (`es`).
+   * Default fallback language is English (`en`), with full support for Spanish (`es`) and Russian (`ru`). If a translation key is missing in the target language, `t()` transparently falls back to English (`en`).
 6. **Anti-Spam & Rate Limiting:**
    * Handled by `AntiSpamMiddleware` in `app/anti_spam.py` running before handler dispatch.
    * Duplicate command spam (e.g. repeated `/poke` without arguments) is suppressed for 5 seconds.
@@ -154,7 +156,7 @@ from app.i18n.locales.en import MESSAGES as EN_MESSAGES
 from app.i18n.locales.es import MESSAGES as ES_MESSAGES
 from app.i18n.locales.pt import MESSAGES as PT_MESSAGES  # 1. Import catalog
 
-DEFAULT_LOCALE = "es"
+DEFAULT_LOCALE = "en"
 
 SUPPORTED_LOCALES: dict[str, str] = {
     "es": "Español",
@@ -171,5 +173,5 @@ LOCALES: dict[str, dict[str, Any]] = {
 
 ### What happens automatically:
 * `/lang` will immediately accept the new language (`/lang pt`), validate it, and include it in usage messages (`usage: /lang <es | en | pt>`).
-* In groups, admins can select it; in private DMs, any user can set it or the bot will auto-detect it from the user's Telegram client language code.
-* If any translation key is temporarily omitted in the new language catalog, `t()` automatically falls back to Spanish (`es`) so the bot never crashes or outputs blank messages.
+* In groups, admins can select it; in private DMs, any user can set it (otherwise it defaults to English `en`).
+* If any translation key is temporarily omitted in the new language catalog, `t()` automatically falls back to English (`en`) so the bot never crashes or outputs blank messages.

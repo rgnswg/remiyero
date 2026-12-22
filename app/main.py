@@ -6,6 +6,7 @@ import uvicorn
 from app.bot import bot, dp
 from app.config import settings
 from app.database import init_db
+from app.oauth import close_http_client
 from app.server import app as web_app
 
 # Logging configuration
@@ -56,6 +57,7 @@ async def main() -> None:
     print(f"• Servidor Web: http://{settings.server_host}:{settings.server_port}")
     print("=" * 65 + "\n")
 
+    pending: set[asyncio.Task] = set()
     try:
         # Wait for either task to complete (e.g. bot on SIGINT)
         done, pending = await asyncio.wait(
@@ -76,7 +78,9 @@ async def main() -> None:
         for task in pending:
             if not task.done():
                 task.cancel()
-        await asyncio.gather(*pending, return_exceptions=True)
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
+        await close_http_client()
         await bot.session.close()
         logger.info("Remibot detenido correctamente.")
 

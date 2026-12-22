@@ -21,7 +21,7 @@ logger = logging.getLogger("remibot.handlers.auth")
 router = Router(name="auth")
 
 
-async def start_oauth_flow_in_dm(message: types.Message, user: types.User, lang: str = "es") -> None:
+async def start_oauth_flow_in_dm(message: types.Message, user: types.User, lang: str = "en") -> None:
     """Starts OAuth flow by generating PKCE pair and sending the authorization button to user in DM."""
     verifier, challenge = generate_pkce_pair()
     state = generate_state()

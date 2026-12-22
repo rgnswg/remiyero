@@ -57,8 +57,7 @@ async def get_chat_language(
     Resolves the active language for a chat or user:
     1. Checks in-memory cache.
     2. Queries ChatSettings from database.
-    3. Falls back to user's Telegram client language if available (in DMs).
-    4. Defaults to DEFAULT_LOCALE ('es').
+    3. Defaults to DEFAULT_LOCALE ('en').
     """
     if chat_id is not None and chat_id in _CHAT_LANG_CACHE:
         return _CHAT_LANG_CACHE[chat_id]
@@ -82,14 +81,6 @@ async def get_chat_language(
                         return chat_setting.language
             except Exception as e:
                 logger.warning(f"Error querying ChatSettings for chat {chat_id}: {e}")
-
-    # For private chats without explicit setting, check user's Telegram language
-    if user and user.language_code:
-        user_lang = normalize_locale(user.language_code)
-        if user_lang in SUPPORTED_LOCALES:
-            if chat_id is not None:
-                _CHAT_LANG_CACHE[chat_id] = user_lang
-            return user_lang
 
     if chat_id is not None:
         _CHAT_LANG_CACHE[chat_id] = DEFAULT_LOCALE

@@ -1,15 +1,33 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import declarative_base
 
 from app.config import settings
 
+_is_sqlite = settings.database_url.startswith("sqlite")
+_connect_args = {"timeout": 30} if _is_sqlite else {}
+
 engine = create_async_engine(
     settings.database_url,
     echo=False,
-    future=True
+    future=True,
+    connect_args=_connect_args,
 )
+
+if _is_sqlite:
+    @event.listens_for(engine.sync_engine, "connect")
+    def _configure_sqlite_pragmas(dbapi_connection, _connection_record) -> None:
+        """Enables WAL mode and busy timeout for safe concurrent reads/writes in SQLite."""
+        cursor = dbapi_connection.cursor()
+        try:
+            cursor.execute("PRAGMA journal_mode=WAL;")
+            cursor.execute("PRAGMA busy_timeout=5000;")
+            cursor.execute("PRAGMA synchronous=NORMAL;")
+            cursor.execute("PRAGMA foreign_keys=ON;")
+        finally:
+            cursor.close()
 
 async_session_maker = async_sessionmaker(
     engine,

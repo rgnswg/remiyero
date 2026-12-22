@@ -17,7 +17,8 @@ MESSAGES: dict[str, str] = {
         "  /echoremove [\"фраза\"]   удалить эхо-фразу или ответом (админы)\n\n"
         "  /poke &lt;handle&gt;          ткнуть (@user, ~handle или ответом)\n"
         "  /pokestats [handle]     статистика тычков в группе\n"
-        "  /pokeranking            рейтинг тычков группы\n\n"
+        "  /pokeranking            рейтинг тычков группы\n"
+        "  /friend &lt;handle&gt;        отправить заявку в друзья (@user, ~handle или ответом)\n\n"
         "  /beetle [handle]        профиль и инвентарь beetlegame\n"
         "  /beetleranking          рейтинг коллекционеров группы\n\n"
         "  /help                   показать эту справку</code>"
@@ -193,6 +194,44 @@ MESSAGES: dict[str, str] = {
     "echo.not_found": "<code>error: такой фразы нет в этом чате</code>",
     "echo.cleared": "все эхо-фразы этого чата удалены.",
     "echo.empty": "в этом чате нет эхо-фраз.",
+
+    # ── Friends ─────────────────────────────────────────────────────
+    "friend.usage": (
+        "<code>usage: /friend &lt;@user | ~handle&gt;\n"
+        "       /friend (ответом на сообщение)</code>"
+    ),
+    "friend.error_bot": "<code>error: нельзя добавить бота в друзья</code>",
+    "friend.error_self": "<code>error: нельзя отправить заявку в друзья самому себе</code>",
+    "friend.replied_unlinked": (
+        "у пользователя {name} не привязан аккаунт.\n"
+        "<code>usage: /friend ~&lt;remilia_handle&gt;</code>"
+    ),
+    "friend.caller_unlinked": (
+        "аккаунт не привязан.\n"
+        "<code>usage: /login</code>"
+    ),
+    "friend.insufficient_scope": "<code>error: недостаточно прав (выполните /login для remilia:social.write)</code>",
+    "friend.not_found": "<code>error: ~{target} не найден в remilianet</code>",
+    "friend.error_api": "<code>error: {reason}</code>",
+    "friend.error_generic": "<code>error: не удалось отправить заявку {target}</code>",
+    "friend.request_sent": "💌 <b>{caller}</b> отправил(а) заявку в друзья <b>{target}</b> (˶ᵔ ᵕ ᵔ˶)",
+    "friend.dm_incoming": (
+        "💌 <b>новая заявка в друзья на remilianet</b> (˶ᵔ ᵕ ᵔ˶)\n"
+        "──────────────────────────\n"
+        "• <b>от:</b> {sender_tg} (<code>~{sender_handle}</code>)\n\n"
+        "принять заявку?"
+    ),
+    "friend.btn_accept": "✅ Принять",
+    "friend.btn_reject": "❌ Отклонить",
+    "friend.accepted_toast": "Заявка принята!",
+    "friend.rejected_toast": "Заявка отклонена",
+    "friend.dm_accepted": (
+        "🤝 <b>заявка принята</b> (˶ᵔ ᵕ ᵔ˶)\n"
+        "──────────────────────────\n"
+        "теперь вы друзья с <code>~{sender_handle}</code> на remilianet (•̀ᴗ•́)و"
+    ),
+    "friend.dm_rejected": "заявка в друзья от <code>~{sender_handle}</code> отклонена.",
+    "friend.dm_sender_accepted": "🎉 <code>~{target_handle}</code> принял(а) вашу заявку в друзья на remilianet (˶ᵔ ᵕ ᵔ˶)",
 
     # ── Helpers ─────────────────────────────────────────────────────
     "helpers.not_linked": "@{username} не привязал(а) аккаунт через /login",
